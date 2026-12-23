@@ -5,21 +5,26 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class NoteDb(private val context: Context) : SQLiteOpenHelper(context, "znote.db", null, 3) {
+class NoteDb(private val context: Context) : SQLiteOpenHelper(context, "znote.db", null, 4) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE notes(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, updated INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE bank_records(id INTEGER PRIMARY KEY AUTOINCREMENT, bank TEXT NOT NULL, owner_type TEXT NOT NULL, account TEXT NOT NULL, card TEXT NOT NULL, holder TEXT NOT NULL, expiry TEXT NOT NULL, updated INTEGER NOT NULL)")
-        db.execSQL("CREATE TABLE locations(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, address TEXT NOT NULL, description TEXT NOT NULL, latitude TEXT NOT NULL, longitude TEXT NOT NULL, updated INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE locations(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, address TEXT NOT NULL, description TEXT NOT NULL, latitude TEXT NOT NULL, longitude TEXT NOT NULL, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) db.execSQL("CREATE TABLE IF NOT EXISTS bank_records(id INTEGER PRIMARY KEY AUTOINCREMENT, bank TEXT NOT NULL, owner_type TEXT NOT NULL, account TEXT NOT NULL, card TEXT NOT NULL, holder TEXT NOT NULL, expiry TEXT NOT NULL, updated INTEGER NOT NULL)")
         if (oldVersion < 3) db.execSQL("CREATE TABLE IF NOT EXISTS locations(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, address TEXT NOT NULL, description TEXT NOT NULL, latitude TEXT NOT NULL, longitude TEXT NOT NULL, updated INTEGER NOT NULL)")
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE notes ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE bank_records ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE locations ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     fun all(): List<Note> {
         val out = mutableListOf<Note>()
-        readableDatabase.rawQuery("SELECT id,title,body,updated FROM notes ORDER BY updated DESC", null).use { c ->
+        readableDatabase.rawQuery("SELECT id,title,body,updated FROM notes WHERE deleted=0 ORDER BY updated DESC", null).use { c ->
             while (c.moveToNext()) out.add(Note(c.getLong(0), dec(c.getString(1)), dec(c.getString(2)), c.getLong(3)))
         }
         return out
@@ -32,11 +37,11 @@ class NoteDb(private val context: Context) : SQLiteOpenHelper(context, "znote.db
         if (id == null) writableDatabase.insert("notes", null, v)
         else writableDatabase.update("notes", v, "id=?", arrayOf(id.toString()))
     }
-    fun deleteNote(id: Long) { writableDatabase.delete("notes", "id=?", arrayOf(id.toString())) }
+    fun deleteNote(id: Long) { writableDatabase.update("notes", ContentValues().apply { put("deleted", 1) }, "id=?", arrayOf(id.toString())) }
 
     fun allBanks(): List<BankRecord> {
         val out = mutableListOf<BankRecord>()
-        readableDatabase.rawQuery("SELECT id,bank,owner_type,account,card,holder,expiry,updated FROM bank_records ORDER BY updated DESC", null).use { c ->
+        readableDatabase.rawQuery("SELECT id,bank,owner_type,account,card,holder,expiry,updated FROM bank_records WHERE deleted=0 ORDER BY updated DESC", null).use { c ->
             while (c.moveToNext()) out.add(BankRecord(c.getLong(0), dec(c.getString(1)), dec(c.getString(2)), dec(c.getString(3)), dec(c.getString(4)), dec(c.getString(5)), dec(c.getString(6)), c.getLong(7)))
         }
         return out
@@ -51,11 +56,11 @@ class NoteDb(private val context: Context) : SQLiteOpenHelper(context, "znote.db
         if (record.id == null) writableDatabase.insert("bank_records", null, v)
         else writableDatabase.update("bank_records", v, "id=?", arrayOf(record.id.toString()))
     }
-    fun deleteBank(id: Long) { writableDatabase.delete("bank_records", "id=?", arrayOf(id.toString())) }
+    fun deleteBank(id: Long) { writableDatabase.update("bank_records", ContentValues().apply { put("deleted", 1) }, "id=?", arrayOf(id.toString())) }
 
     fun allLocations(): List<LocationRecord> {
         val out = mutableListOf<LocationRecord>()
-        readableDatabase.rawQuery("SELECT id,title,address,description,latitude,longitude,updated FROM locations ORDER BY updated DESC", null).use { c ->
+        readableDatabase.rawQuery("SELECT id,title,address,description,latitude,longitude,updated FROM locations WHERE deleted=0 ORDER BY updated DESC", null).use { c ->
             while (c.moveToNext()) out.add(LocationRecord(c.getLong(0), dec(c.getString(1)), dec(c.getString(2)), dec(c.getString(3)), dec(c.getString(4)), dec(c.getString(5)), c.getLong(6)))
         }
         return out
@@ -69,7 +74,39 @@ class NoteDb(private val context: Context) : SQLiteOpenHelper(context, "znote.db
         if (item.id == null) writableDatabase.insert("locations", null, v)
         else writableDatabase.update("locations", v, "id=?", arrayOf(item.id.toString()))
     }
-    fun deleteLocation(id: Long) { writableDatabase.delete("locations", "id=?", arrayOf(id.toString())) }
+    fun deleteLocation(id: Long) { writableDatabase.update("locations", ContentValues().apply { put("deleted", 1) }, "id=?", arrayOf(id.toString())) }
+
+
+    fun trashItems(): List<TrashItem> {
+        val out = mutableListOf<TrashItem>()
+        readableDatabase.rawQuery("SELECT id,title,updated FROM notes WHERE deleted=1 ORDER BY updated DESC", null).use { c ->
+            while(c.moveToNext()) out.add(TrashItem("note", c.getLong(0), dec(c.getString(1)), c.getLong(2)))
+        }
+        readableDatabase.rawQuery("SELECT id,bank,updated FROM bank_records WHERE deleted=1 ORDER BY updated DESC", null).use { c ->
+            while(c.moveToNext()) out.add(TrashItem("bank", c.getLong(0), dec(c.getString(1)), c.getLong(2)))
+        }
+        readableDatabase.rawQuery("SELECT id,title,updated FROM locations WHERE deleted=1 ORDER BY updated DESC", null).use { c ->
+            while(c.moveToNext()) out.add(TrashItem("location", c.getLong(0), dec(c.getString(1)), c.getLong(2)))
+        }
+        return out.sortedByDescending { it.updated }
+    }
+    fun restore(type: String, id: Long) {
+        writableDatabase.update(tableFor(type), ContentValues().apply { put("deleted", 0) }, "id=?", arrayOf(id.toString()))
+    }
+    fun permanentlyDelete(type: String, id: Long) {
+        writableDatabase.delete(tableFor(type), "id=?", arrayOf(id.toString()))
+    }
+    fun emptyTrash() {
+        writableDatabase.delete("notes", "deleted=1", null)
+        writableDatabase.delete("bank_records", "deleted=1", null)
+        writableDatabase.delete("locations", "deleted=1", null)
+    }
+    private fun tableFor(type: String) = when(type) {
+        "note" -> "notes"
+        "bank" -> "bank_records"
+        "location" -> "locations"
+        else -> throw IllegalArgumentException("نوع آیتم نامعتبر است")
+    }
 
     private fun enc(v: String) = CryptoBox.encrypt(context, v)
     private fun dec(v: String) = CryptoBox.decrypt(context, v)
@@ -113,4 +150,5 @@ class NoteDb(private val context: Context) : SQLiteOpenHelper(context, "znote.db
 
 data class Note(val id: Long, val title: String, val body: String, val updated: Long)
 data class BankRecord(val id: Long?, val bank: String, val ownerType: String, val account: String, val card: String, val holder: String, val expiry: String, val updated: Long = System.currentTimeMillis())
+data class TrashItem(val type: String, val id: Long, val title: String, val updated: Long)
 data class LocationRecord(val id: Long?, val title: String, val address: String, val description: String, val latitude: String, val longitude: String, val updated: Long = System.currentTimeMillis())
