@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class NoteDb(context: Context) : SQLiteOpenHelper(context, "znote.db", null, 1) {
+class NoteDb(private val context: Context) : SQLiteOpenHelper(context, "znote.db", null, 1) {
     override fun onCreate(db: SQLiteDatabase) { db.execSQL("CREATE TABLE notes(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, updated INTEGER NOT NULL)") }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
     fun all(): List<Note> {
