@@ -43,6 +43,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<FloatingActionButton>(R.id.addFab).setOnClickListener {
             startActivity(Intent(this, NewItemActivity::class.java))
         }
+        findViewById<TextView>(R.id.trashAction).setOnClickListener { startActivity(Intent(this, TrashActivity::class.java)) }
         findViewById<TextView>(R.id.exportAction).setOnClickListener { beginExport() }
         findViewById<TextView>(R.id.importAction).setOnClickListener { chooseImport() }
         search.addTextChangedListener(object : TextWatcher {
