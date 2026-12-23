@@ -49,9 +49,16 @@ class MainActivity : AppCompatActivity() {
         banksList.setOnItemClickListener { _, _, p, _ -> copyBank(banks[p]) }
         banksList.setOnItemLongClickListener { _, _, p, _ ->
             val item = banks[p]
-            AlertDialog.Builder(this).setTitle("حذف اطلاعات بانکی")
-                .setMessage("این مورد حذف شود؟").setNegativeButton("انصراف", null)
-                .setPositiveButton("حذف") { _, _ -> db.deleteBank(item.id!!); refreshBanks() }.show()
+            AlertDialog.Builder(this).setTitle(item.bank)
+                .setItems(arrayOf("ویرایش", "کپی اطلاعات", "حذف")) { _, choice ->
+                    when (choice) {
+                        0 -> showBankDialog(item)
+                        1 -> copyBank(item)
+                        2 -> AlertDialog.Builder(this).setMessage("این مورد حذف شود؟")
+                            .setNegativeButton("انصراف", null)
+                            .setPositiveButton("حذف") { _, _ -> db.deleteBank(item.id!!); refreshBanks() }.show()
+                    }
+                }.setNegativeButton("بستن", null).show()
             true
         }
         search.addTextChangedListener(object : TextWatcher {
