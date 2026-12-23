@@ -100,7 +100,7 @@ class MainActivity : AppCompatActivity() {
     private fun showBankDialog(existing: BankRecord?) {
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(48, 8, 48, 4) }
         fun field(h: String, v: String = ""): EditText = EditText(this).apply {
-            hint = h; setText(v); singleLine = true; panel.addView(this)
+            hint = h; setText(v); isSingleLine = true; panel.addView(this)
         }
         val bank = field("نام بانک", existing?.bank.orEmpty())
         val owner = Spinner(this).apply {
@@ -134,7 +134,7 @@ class MainActivity : AppCompatActivity() {
             (if (b.card.isBlank()) "" else "\nکارت: " + b.card) +
             (if (b.holder.isBlank()) "" else "\nصاحب حساب: " + b.holder) +
             (if (b.expiry.isBlank()) "" else "\nانقضا: " + b.expiry)
-        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
+        (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
             .setPrimaryClip(ClipData.newPlainText("ZNote", value))
         toast("اطلاعات کپی شد")
     }
