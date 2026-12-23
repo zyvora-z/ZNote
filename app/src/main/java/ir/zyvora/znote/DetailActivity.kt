@@ -3,6 +3,7 @@ package ir.zyvora.znote
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.app.KeyguardManager
 import android.os.Bundle
 import android.view.View
 import android.widget.*
@@ -14,6 +15,7 @@ class DetailActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var type: String
     private var itemId: Long = -1
+    private var bankUnlocked = false
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         db = NoteDb(this); type = intent.getStringExtra("type") ?: ""; itemId = intent.getLongExtra("id", -1)
@@ -37,11 +39,18 @@ class DetailActivity : AppCompatActivity() {
             }
             "bank" -> db.getBank(itemId)?.let { b ->
                 heading(b.bank)
-                line("مالکیت: " + b.ownerType); line("حساب: " + b.account); line("شماره کارت: " + b.card)
-                line("صاحب حساب: " + b.holder); line("انقضا: " + b.expiry)
-                action("کپی اطلاعات") {
-                    val text = "بانک: ${b.bank}\nمالکیت: ${b.ownerType}\nحساب: ${b.account}\nکارت: ${b.card}\nصاحب حساب: ${b.holder}\nانقضا: ${b.expiry}"
-                    (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("ZNote", text)); toast("کپی شد")
+                line("مالکیت: " + b.ownerType)
+                line("حساب: " + if (bankUnlocked) b.account else mask(b.account))
+                line("شماره کارت: " + if (bankUnlocked) b.card else mask(b.card))
+                line("صاحب حساب: " + if (bankUnlocked) b.holder else "••••••")
+                line("انقضا: " + if (bankUnlocked) b.expiry else "••/••")
+                if (!bankUnlocked) {
+                    action("نمایش اطلاعات کامل با قفل گوشی") { authenticateDevice() }
+                } else {
+                    action("کپی اطلاعات") {
+                        val text = "بانک: ${b.bank}\nمالکیت: ${b.ownerType}\nحساب: ${b.account}\nکارت: ${b.card}\nصاحب حساب: ${b.holder}\nانقضا: ${b.expiry}"
+                        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("ZNote", text)); toast("کپی شد")
+                    }
                 }
                 action("حذف کارت / حساب") { confirmDelete("bank") }
             }
@@ -55,6 +64,28 @@ class DetailActivity : AppCompatActivity() {
             }
         }
     }
+
+    private fun mask(value: String): String = if (value.isBlank()) "—" else "•••• " + value.takeLast(4)
+    private fun authenticateDevice() {
+        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        if (!keyguard.isKeyguardSecure) {
+            AlertDialog.Builder(this).setMessage("برای نمایش اطلاعات بانکی، ابتدا قفل صفحه گوشی را در تنظیمات فعال کن.")
+                .setPositiveButton("متوجه شدم", null).show()
+            return
+        }
+        val intent = keyguard.createConfirmDeviceCredentialIntent("تأیید هویت", "برای مشاهده اطلاعات بانکی، قفل گوشی را تأیید کن")
+        if (intent == null) { toast("تأیید قفل گوشی در دسترس نیست"); return }
+        startActivityForResult(intent, 91)
+    }
+    @Deprecated("Retained for Android 7 compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 91) {
+            if (resultCode == RESULT_OK) { bankUnlocked = true; render() }
+            else toast("تأیید هویت انجام نشد")
+        }
+    }
+
     private fun confirmDelete(t: String) {
         AlertDialog.Builder(this).setTitle("انتقال به سطل زباله").setMessage("این مورد به سطل زباله منتقل شود؟")
             .setNegativeButton("انصراف", null).setPositiveButton("انتقال") { _, _ ->
