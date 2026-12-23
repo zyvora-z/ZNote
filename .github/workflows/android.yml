@@ -1,5 +1,6 @@
 name: ZNote Android APKs
 
+# Trigger a fresh build after release signing secrets are configured.
 on:
   push:
     branches: [ main ]
