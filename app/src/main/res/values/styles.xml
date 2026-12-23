@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.ZNote" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#2457D6</item>
+        <item name="colorPrimaryVariant">#173B9A</item>
+        <item name="colorSecondary">#16A6A1</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:statusBarColor">#173B9A</item>
+        <item name="android:navigationBarColor">#101828</item>
+    </style>
+</resources>
