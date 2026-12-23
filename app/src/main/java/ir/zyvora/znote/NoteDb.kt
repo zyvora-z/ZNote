@@ -7,9 +7,9 @@ import android.database.sqlite.SQLiteOpenHelper
 
 class NoteDb(private val context: Context) : SQLiteOpenHelper(context, "znote.db", null, 4) {
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE notes(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, updated INTEGER NOT NULL)")
-        db.execSQL("CREATE TABLE bank_records(id INTEGER PRIMARY KEY AUTOINCREMENT, bank TEXT NOT NULL, owner_type TEXT NOT NULL, account TEXT NOT NULL, card TEXT NOT NULL, holder TEXT NOT NULL, expiry TEXT NOT NULL, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)")
-        db.execSQL("CREATE TABLE locations(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, address TEXT NOT NULL, description TEXT NOT NULL, latitude TEXT NOT NULL, longitude TEXT NOT NULL, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE notes(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE bank_records(id INTEGER PRIMARY KEY AUTOINCREMENT, bank TEXT NOT NULL, owner_type TEXT NOT NULL, account TEXT NOT NULL, card TEXT NOT NULL, holder TEXT NOT NULL, expiry TEXT NOT NULL, updated INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE locations(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, address TEXT NOT NULL, description TEXT NOT NULL, latitude TEXT NOT NULL, longitude TEXT NOT NULL, updated INTEGER NOT NULL)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
